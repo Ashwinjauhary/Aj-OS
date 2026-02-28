@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Favicon: Windows Logo Style SVG -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000080'/><rect x='2' y='2' width='12' height='10' fill='%23c0c0c0' stroke='%23000' stroke-width='1'/><line x1='2' y1='6' x2='14' y2='6' stroke='%23000'/><circle cx='4' cy='4' r='1' fill='%23000'/><circle cx='6' cy='4' r='1' fill='%23000'/></svg>">
+    <link rel="manifest" href="manifest.json">
+    <title>Ashwin.exe | OS</title>
+    
+    <!-- Preconnect to improve font loading speeds and fix browser interventions -->
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Pixel Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <!-- 98.css (Windows 98 UI framework) -->
+    <link rel="stylesheet" href="https://unpkg.com/98.css">
+    
+    <!-- Animate.css for retro animations -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    
+    <!-- Interact.js for draggable windows -->
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+
+    <style>
+        /* CSS Variables - Desktop Themes */
+        :root {
+            --bg-grad-1: #0000ff;
+            --bg-grad-2: #ff00ff;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Press Start 2P', cursive;
+            background: linear-gradient(135deg, var(--bg-grad-1), var(--bg-grad-2));
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Override 98.css fonts for retro feel */
+        .window-body, button, input, textarea, .title-bar-text, summary, .tree-view, fieldset legend {
+            font-family: 'Pixelated MS Sans Serif', Arial, sans-serif !important;
+        }
+        
+        .retro-font {
+            font-family: 'Press Start 2P', cursive !important;
+            font-size: 10px;
+            line-height: 1.8;
+        }
+
+        /* CRT Screen Effect */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%);
+            background-size: 100% 2px;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        @keyframes flicker {
+            0% { opacity: 0.95; }
+            5% { opacity: 0.85; }
+            10% { opacity: 0.95; }
+            15% { opacity: 1; }
+            100% { opacity: 1; }
+        }
+        .crt::after {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: rgba(255, 255, 255, 0.02);
+            opacity: 0;
+            z-index: 9999;
+            pointer-events: none;
+            animation: flicker 0.15s infinite;
+        }
+
+        /* Mouse Cursor Trail */
+        .trail {
+            position: absolute;
+            pointer-events: none;
+            color: white;
+            font-size: 12px;
+            text-shadow: 0 0 5px #ff00ff;
+            z-index: 9998;
+            animation: fadeOut 0.5s linear forwards;
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.5); }
+        }
+
+        /* Power On Screen */
+        #power-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            z-index: 20000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+        }
+        
+        .power-btn {
+            font-family: 'Press Start 2P', cursive;
+            padding: 20px 40px;
+            font-size: 20px;
+            cursor: pointer;
+            background: red;
+            color: white;
+            border: 4px solid #aa0000;
+            box-shadow: 0 0 20px red;
+            transition: all 0.1s;
+        }
+        .power-btn:active {
+            transform: scale(0.95);
+            background: #aa0000;
+        }
+
+        /* Matrix Canvas */
+        #matrix-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            z-index: 10001;
+            display: none;
+        }
+
+        /* Boot Screen Style */
+        #boot-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000;
+            color: #0f0;
+            z-index: 10000;
+            padding: 20px;
+            box-sizing: border-box;
+            font-size: 14px;
+            line-height: 2;
+            text-shadow: 0 0 5px #0f0;
+            display: none;
+        }
+
+        .blinking-cursor::after {
+            content: '█';
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Desktop Flex Layout (Responsive) */
+        #desktop {
+            display: flex;
+            flex-direction: column;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 15px;
+            padding: 20px;
+            width: 100%;
+            height: calc(100% - 35px);
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        /* Desktop Icons */
+        .desktop-icon {
+            width: 85px;
+            height: 85px;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            text-shadow: 1px 1px 0 #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .desktop-icon:hover .icon-img, .desktop-icon.selected .icon-img {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px dotted white;
+        }
+        .desktop-icon.selected span {
+            background: #000080;
+            color: white;
+        }
+        .desktop-icon .icon-img {
+            font-size: 35px;
+            margin-bottom: 5px;
+            padding: 5px;
+            border: 1px solid transparent;
+            transition: background 0.2s;
+        }
+        .desktop-icon span {
+            font-size: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 4px;
+            word-wrap: break-word;
+            max-width: 100%;
+            line-height: 1.2;
+        }
+
+        /* Windows Box */
+        .window {
+            position: absolute;
+            display: none;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px grey, inset 2px 2px #fff;
+            min-width: 300px;
+            max-width: 95vw;
+            max-height: 90vh;
+        }
+        
+        /* Maximize state */
+        .window.maximized {
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: calc(100% - 35px) !important;
+            transform: none !important;
+        }
+        
+        .window.maximized .window-body {
+            height: calc(100% - 35px);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .window .title-bar {
+            cursor: grab;
+            touch-action: none;
+        }
+        .window .title-bar:active {
+            cursor: grabbing;
+        }
+        
+        /* Custom Scrollable Areas */
+        .scrollable-content {
+            max-height: 60vh;
+            overflow-y: auto;
+            padding-right: 5px;
+            overflow-x: hidden;
+        }
+
+        /* Taskbar */
+        #taskbar {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%; height: 35px;
+            background: silver;
+            border-top: 2px solid white;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+            display: flex;
+            align-items: center;
+            padding: 0 4px;
+            box-sizing: border-box;
+            z-index: 9000;
+        }
+
+        #start-btn {
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            margin-right: 10px;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #start-btn:active, #start-btn.active {
+            box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px grey;
+            background: #e0e0e0;
+        }
+
+        /* Start Menu */
+        #start-menu {
+            position: fixed;
+            bottom: 35px;
+            left: 0;
+            width: 220px;
+            max-width: 90vw;
+            background: silver;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+            display: none;
+            flex-direction: column;
+            z-index: 10000;
+            padding: 2px;
+        }
+        .start-menu-item {
+            padding: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+        .start-menu-item:hover {
+            background: #000080;
+            color: white;
+        }
+        .start-menu-divider {
+            border-top: 1px solid grey;
+            border-bottom: 1px solid white;
+            margin: 2px 0;
+        }
+
+        /* Scrollable Taskbar area */
+        #taskbar-windows {
+            flex-grow: 1;
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            scrollbar-width: none;
+        }
+        #taskbar-windows::-webkit-scrollbar {
+            display: none;
+        }
+
+        .taskbar-item {
+            padding: 4px 8px;
+            max-width: 120px;
+            min-width: 60px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px grey, inset 2px 2px #dfdfdf;
+            cursor: pointer;
+            background: silver;
+        }
+        .taskbar-item.active {
+            background: #e0e0e0;
+            box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px grey;
+            font-weight: bold;
+        }
+
+        #tray {
+            display: flex;
+            align-items: center;
+            padding: 2px 8px;
+            border: 2px solid;
+            border-color: grey white white grey;
+            gap: 10px;
+            margin-left: auto;
+            white-space: nowrap;
+        }
+        
+        #visitor-counter {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 8px;
+            color: red;
+            background: black;
+            padding: 2px 4px;
+            border: 1px solid #888;
+        }
+
+        /* App Specific Styles */
+        #terminal-output {
+            background: black;
+            color: #0f0;
+            font-family: monospace;
+            height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 12px;
+        }
+        .term-input-row {
+            display: flex;
+            background: black;
+            color: #0f0;
+            padding: 0 10px 10px 10px;
+            font-family: monospace;
+        }
+        .term-input-row input {
+            background: transparent;
+            border: none;
+            color: #0f0;
+            flex-grow: 1;
+            outline: none;
+            font-family: monospace;
+            margin-left: 5px;
+        }
+
+        .ttt-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+            background: grey;
+            border: 2px solid black;
+            margin: 10px auto;
+            width: 150px;
+            height: 150px;
+        }
+        .ttt-cell {
+            background: silver;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff;
+        }
+        .ttt-cell:active {
+            box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a;
+        }
+
+        .paint-toolbar {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 5px;
+            padding: 5px;
+            background: #e0e0e0;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff;
+            flex-wrap: wrap;
+        }
+        .color-btn {
+            width: 25px;
+            height: 25px;
+            border: 2px solid #888;
+            cursor: pointer;
+        }
+        .color-btn.active {
+            border: 2px solid #000;
+            transform: scale(1.1);
+        }
+        #paint-canvas {
+            background: white;
+            border: inset 2px grey;
+            cursor: crosshair;
+            touch-action: none;
+            width: 100%;
+            max-width: 315px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        #notepad-area {
+            width: 100%;
+            height: 200px;
+            box-sizing: border-box;
+            resize: none;
+            font-family: 'Pixelated MS Sans Serif', monospace;
+            padding: 5px;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #000080;
+            color: white;
+            padding: 2px 4px;
+            border-radius: 2px;
+            font-size: 9px;
+            margin-left: 5px;
+        }
+        
+        .project-card {
+            margin-bottom: 15px;
+            background: #e0e0e0;
+        }
+        .project-card ul {
+            margin: 5px 0 10px 0;
+            padding-left: 20px;
+        }
+        .project-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        /* Calculator Styles */
+        #calc-display {
+            width: 100%;
+            height: 40px;
+            background: black;
+            color: #0f0;
+            font-family: monospace;
+            font-size: 20px;
+            text-align: right;
+            padding: 5px;
+            box-sizing: border-box;
+            border: 2px inset grey;
+            margin-bottom: 10px;
+        }
+        .calc-btn {
+            width: 100%;
+            height: 45px;
+            margin: 2px 0;
+            font-size: 16px;
+            cursor: pointer;
+            background: silver;
+            border: 2px outset white;
+            box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff;
+            font-family: 'Pixelated MS Sans Serif', monospace;
+            font-weight: bold;
+        }
+        .calc-btn:active {
+            box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a;
+            background: #e0e0e0;
+        }
+        .calc-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+        }
+
+        /* --- MOBILE RESPONSIVE TWEAKS --- */
+        @media (max-width: 768px) {
+            #desktop {
+                gap: 10px;
+                padding: 10px;
+            }
+            .desktop-icon {
+                transform: none !important;
+            }
+            #tray {
+                display: none;
+            }
+            .window {
+                left: 2% !important;
+                top: 2% !important;
+            }
+            #desktop-image, #desktop-clock {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="crt">
+
+    <!-- POWER ON SCREEN -->
+    <div id="power-screen">
+        <button class="power-btn" onclick="powerOn()">[ POWER ON ]</button>
+        <p class="retro-font" style="margin-top:20px; font-size: 8px;">Audio Context & Touch Initialization</p>
+    </div>
+
+    <!-- MATRIX CANVAS -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- BOOT SCREEN -->
+    <div id="boot-screen">
+        <div id="boot-text"></div>
+        <span class="blinking-cursor" id="boot-cursor"></span>
+    </div>
+
+    <!-- START MENU -->
+    <div id="start-menu">
+        <div style="background: #000080; color: white; padding: 5px; font-weight: bold; text-align: center;">
+            Ashwin OS 98
+        </div>
+        <div class="start-menu-item" onclick="openWindow('about'); closeStartMenu();">
+            <span>👤</span> About Me
+        </div>
+        <div class="start-menu-item" onclick="openWindow('techstack'); closeStartMenu();">
+            <span>⚡</span> Tech Stack
+        </div>
+        <div class="start-menu-item" onclick="openWindow('education'); closeStartMenu();">
+            <span>🎓</span> Education
+        </div>
+        <div class="start-menu-divider"></div>
+        <div class="start-menu-item" onclick="openWindow('settings'); closeStartMenu();">
+            <span>⚙️</span> Themes
+        </div>
+        <div class="start-menu-item" onclick="openWindow('terminal'); closeStartMenu();">
+            <span>💻</span> MS-DOS Prompt
+        </div>
+        <div class="start-menu-item" onclick="openWindow('paint'); closeStartMenu();">
+            <span>🎨</span> MS Paint
+        </div>
+        <div class="start-menu-item" onclick="openWindow('tictactoe'); closeStartMenu();">
+            <span>🎮</span> Games
+        </div>
+        <div class="start-menu-item" onclick="openWindow('calculator'); closeStartMenu();">
+            <span>🧮</span> Calculator
+        </div>
+        <div class="start-menu-item" onclick="openWindow('explorer'); closeStartMenu();">
+            <span>📁</span> File Explorer
+        </div>
+        <div class="start-menu-divider"></div>
+        <div class="start-menu-item" onclick="location.reload();">
+            <span>🔌</span> Reboot System...
+        </div>
+    </div>
+
+    <!-- DESKTOP GRID -->
+    <div id="desktop">
+        
+        <div class="desktop-icon draggable-icon" data-id="about" onclick="handleIconClick(this, 'about')">
+            <div class="icon-img">👤</div>
+            <span>About_Me.exe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="techstack" onclick="handleIconClick(this, 'techstack')">
+            <div class="icon-img">⚡</div>
+            <span>TechStack.exe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="projects" onclick="handleIconClick(this, 'projects')">
+            <div class="icon-img">📁</div>
+            <span>Projects.exe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="education" onclick="handleIconClick(this, 'education')">
+            <div class="icon-img">🎓</div>
+            <span>Education.doc</span>
+        </div>
+
+        <div class="desktop-icon draggable-icon" data-id="contact" onclick="handleIconClick(this, 'contact')">
+            <div class="icon-img">✉️</div>
+            <span>Contact.txt</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="terminal" onclick="handleIconClick(this, 'terminal')">
+            <div class="icon-img">💻</div>
+            <span>Terminal.exe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="paint" onclick="handleIconClick(this, 'paint')">
+            <div class="icon-img">🎨</div>
+            <span>Paint.exe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="notepad" onclick="handleIconClick(this, 'notepad')">
+            <div class="icon-img">📝</div>
+            <span>Notes.txt</span>
+        </div>
+
+        <div class="desktop-icon draggable-icon" data-id="tictactoe" onclick="handleIconClick(this, 'tictactoe')">
+            <div class="icon-img">🎮</div>
+            <span>TicTacToe</span>
+        </div>
+        <div class="desktop-icon draggable-icon" data-id="settings" onclick="handleIconClick(this, 'settings')">
+            <div class="icon-img">⚙️</div>
+            <span>Settings.sys</span>
+        </div>
+
+        <div class="desktop-icon draggable-icon" data-id="calculator" onclick="handleIconClick(this, 'calculator')">
+            <div class="icon-img">🧮</div>
+            <span>Calculator.exe</span>
+        </div>
+
+        <div class="desktop-icon draggable-icon" data-id="explorer" onclick="handleIconClick(this, 'explorer')">
+            <div class="icon-img">📁</div>
+            <span>Explorer.exe</span>
+        </div>
+
+        <!-- Desktop Widgets -->
+        <div id="desktop-clock" style="position: absolute; top: 20px; right: 20px; background: black; color: #0f0; font-family: monospace; padding: 10px; border: 2px inset white; box-shadow: 2px 2px 10px rgba(0,0,0,0.5); z-index: 1;">
+            Initializing Clock...
+        </div>
+
+        <!-- Floated Retro Badge on Right Side -->
+        <div id="desktop-image" style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); z-index: 1;">
+            <img src="image.png" alt="OS Badge" style="max-width: 120px; border: 4px outset white; box-shadow: 5px 5px 15px rgba(0,0,0,0.7);">
+        </div>
+
+    </div>
+    
+    <!-- About Window -->
+    <div class="window draggable animate__animated" id="win-about" style="top: 5%; left: 5%; z-index: 10; width: 90vw; max-width: 450px;">
+        <div class="title-bar">
+            <div class="title-bar-text">About_Me.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('about')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('about')"></button>
+                <button aria-label="Close" onclick="closeWindow('about')"></button>
+            </div>
+        </div>
+        <div class="window-body scrollable-content" style="padding: 10px;">
+            <div style="display: flex; gap: 15px; align-items: flex-start; margin-bottom: 15px; flex-wrap: wrap;">
+                <img src="https://api.dicebear.com/7.x/pixel-art/svg?seed=Ashwin" alt="Ashwin Jauhary Profile Picture" width="80" height="80" style="border: 2px inset white; background: #e0e0e0; box-shadow: 2px 2px 5px rgba(0,0,0,0.5);">
+                <div style="flex: 1; min-width: 150px;">
+                    <h3 style="margin: 0; font-family: 'Press Start 2P', cursive; font-size: 12px; color: #000080; line-height: 1.5;">Ashwin Jauhary</h3>
+                    <p style="margin: 5px 0 0 0; font-weight: bold;">BCA Student | Web Developer | Tech Enthusiast</p>
+                    <p style="margin: 5px 0 0 0; color: #444;">📍 Kanpur, UP, India</p>
+                </div>
+            </div>
+            
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>Who am I?</strong></legend>
+                <p style="margin-top: 5px;">Hi, I'm Ashwin Jauhary, a 2nd-year BCA student at PSIT Kanpur. I love building modern, responsive, and interactive web applications.</p>
+                <p>My long-term goal is to achieve academic excellence, secure a good placement, start my own business, and grow in the stock & investment world.</p>
+                
+                <div style="display: flex; justify-content: space-around; text-align: center; margin-top: 10px; border-top: 1px dashed #888; padding-top: 10px;">
+                    <div><strong style="color: darkred; font-size: 14px;">5+</strong><br><span style="font-size: 9px;">Programming<br>Languages</span></div>
+                    <div><strong style="color: darkgreen; font-size: 14px;">10+</strong><br><span style="font-size: 9px;">Projects<br>Built</span></div>
+                    <div><strong style="color: darkblue; font-size: 14px;">15+</strong><br><span style="font-size: 9px;">Technologies<br>Learned</span></div>
+                </div>
+            </fieldset>
+
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>Quick Facts & Interests</strong></legend>
+                <ul style="margin: 0; padding-left: 20px;">
+                    <li style="margin-bottom: 5px;"><strong>🎓 Education:</strong> BCA @ PSIT Kanpur (2024–2027)</li>
+                    <li style="margin-bottom: 5px;"><strong>💡 Interests:</strong> Web Development, Business, Stocks, AI</li>
+                    <li style="margin-bottom: 5px;"><strong>🏋️ Hobbies:</strong> Gym, Tech Projects, Leadership Activities</li>
+                </ul>
+            </fieldset>
+
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>What I Love</strong></legend>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; font-size: 11px;">
+                    <div style="background: #e0e0e0; padding: 5px; border: 1px solid #888;"><strong>🌐 Web Dev:</strong> Building responsive apps</div>
+                    <div style="background: #e0e0e0; padding: 5px; border: 1px solid #888;"><strong>🧩 Problem Solving:</strong> Elegant solutions</div>
+                    <div style="background: #e0e0e0; padding: 5px; border: 1px solid #888;"><strong>📈 Business/Stocks:</strong> Strategic thinking</div>
+                    <div style="background: #e0e0e0; padding: 5px; border: 1px solid #888;"><strong>🤝 Leadership:</strong> Guiding teams</div>
+                </div>
+            </fieldset>
+
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>My Journey</strong></legend>
+                <ul class="tree-view" style="margin: 0;">
+                    <li><strong>[2024] Started BCA</strong><br><span style="color: #444; font-size: 10px;">Joined PSIT Kanpur with determination to excel.</span></li>
+                    <li><strong>[2024-Q4] Technical Growth</strong><br><span style="color: #444; font-size: 10px;">Learning React, JS, and modern dev tools.</span></li>
+                    <li><strong>[2025] Full-Stack Focus</strong><br><span style="color: #444; font-size: 10px;">Expanding into backend and industry prep.</span></li>
+                </ul>
+            </fieldset>
+
+            <div style="text-align: center; font-style: italic; font-size: 11px; margin-top: 10px;">
+                "🚀 Ready to Build Something Amazing. Always Learning."
+            </div>
+        </div>
+    </div>
+
+    <!-- Tech Stack / Skills Window -->
+    <div class="window draggable animate__animated" id="win-techstack" style="top: 10%; left: 15%; z-index: 10; width: 90vw; max-width: 420px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Device Manager - TechStack.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('techstack')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('techstack')"></button>
+                <button aria-label="Close" onclick="closeWindow('techstack')"></button>
+            </div>
+        </div>
+        <div class="window-body scrollable-content">
+            <p>A powerful, scalable, and modern technology arsenal.</p>
+            <ul class="tree-view">
+                <li>
+                    <details open>
+                        <summary><strong>🌐 Web & Frontend</strong> <span class="badge" style="background: darkred;">CORE STRENGTH</span></summary>
+                        <ul>
+                            <li>React.js</li><li>Next.js</li><li>HTML5 & CSS3</li><li>Tailwind CSS</li>
+                            <li>Bootstrap</li><li>Responsive Design</li><li>SPA Architecture</li>
+                            <li>UI/UX Principles</li><li>Framer Motion</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>⚙️ Backend & API</strong></summary>
+                        <ul>
+                            <li>Node.js</li><li>Express.js</li><li>RESTful API</li>
+                            <li>JWT Auth</li><li>RBAC</li><li>API Security</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>🧠 AI & Emerging Tech</strong> <span class="badge" style="background: darkmagenta;">SMART POSITIONING</span></summary>
+                        <ul>
+                            <li>Generative AI</li><li>Prompt Engineering</li><li>AI Integration</li>
+                            <li>Chatbot Arch</li><li>Gemini API</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>💻 Languages</strong></summary>
+                        <ul>
+                            <li>JavaScript (ES6+)</li><li>TypeScript</li><li>Python</li><li>C / C++</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>💾 Databases</strong></summary>
+                        <ul>
+                            <li>MongoDB & Mongoose</li><li>PostgreSQL</li><li>SQLite</li><li>Schema Design</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>☁️ Cloud & Platform</strong></summary>
+                        <ul>
+                            <li>Supabase</li><li>Appwrite</li><li>Vercel & Render</li><li>Cloudflare</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>📱 Mobile Dev</strong> <span class="badge" style="background: darkcyan;">SECONDARY</span></summary>
+                        <ul><li>Flutter</li><li>Dart</li></ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>🛠 Developer Tools</strong></summary>
+                        <ul>
+                            <li>Git & GitHub</li><li>npm</li><li>CI/CD Basics</li><li>Figma</li><li>VS Code / Cursor</li>
+                        </ul>
+                    </details>
+                </li>
+                <li>
+                    <details>
+                        <summary><strong>🏗 Engineering Fundamentals</strong></summary>
+                        <ul>
+                            <li>OOP</li><li>Problem Solving</li><li>Data Flow</li><li>Full-Stack Architecture</li>
+                        </ul>
+                    </details>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Education & Timeline Window -->
+    <div class="window draggable animate__animated" id="win-education" style="top: 15%; left: 20%; z-index: 10; width: 90vw; max-width: 450px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Education_Timeline.doc</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('education')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('education')"></button>
+                <button aria-label="Close" onclick="closeWindow('education')"></button>
+            </div>
+        </div>
+        <div class="window-body scrollable-content" style="background: white; color: black; padding: 15px;">
+            <h2 style="margin-top:0; border-bottom: 2px solid black; font-size: 16px;">Academic Journey</h2>
+            <p style="font-style: italic; font-size: 12px;">Building a strong foundation in computer science and technology at PSIT Kanpur.</p>
+            
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>🎓 Degree Program</strong></legend>
+                <h4 style="margin: 0; color: #000080;">BCA</h4>
+                <p style="margin: 2px 0;"><strong>Institute:</strong> PSIT Kanpur</p>
+                <p style="margin: 2px 0;"><strong>Timeline:</strong> 2024 – 2027 (In Progress)</p>
+                <p style="margin: 10px 0 0 0; font-weight: bold; color: darkgreen;">Current GPA: 8.2/10</p>
+                <p style="font-size: 12px;">Comprehensive program focusing on modern technologies and practical applications.</p>
+            </fieldset>
+
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>🏆 Key Achievements</strong></legend>
+                <ul style="padding-left: 20px; font-size: 12px;">
+                    <li><strong>Academic Excellence:</strong> Maintaining strong academic performance, Dean's List.</li>
+                    <li><strong>Technical Skills:</strong> Practical programming, Full-stack web development.</li>
+                    <li><strong>Leadership:</strong> Tech club member, Event organization, Workshops.</li>
+                </ul>
+            </fieldset>
+
+            <fieldset style="margin-bottom: 15px;">
+                <legend><strong>⚙️ Core Program Focus</strong></legend>
+                <ul style="padding-left: 20px; font-size: 12px;">
+                    <li>Core programming languages (C, C++, Java)</li>
+                    <li>Data structures and algorithms</li>
+                    <li>Database management systems</li>
+                    <li>Web technologies and frameworks</li>
+                </ul>
+            </fieldset>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <strong>🎯 Aiming for Excellence</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Projects Window -->
+    <div class="window draggable animate__animated" id="win-projects" style="top: 5%; left: 25%; z-index: 10; width: 95vw; max-width: 500px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Projects_Archive.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('projects')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('projects')"></button>
+                <button aria-label="Close" onclick="closeWindow('projects')"></button>
+            </div>
+        </div>
+        <div class="window-body scrollable-content" style="padding: 10px;">
+            <p style="margin-top:0;">Built with modern tools and best practices. <span style="float: right; color: darkblue; font-weight: bold;">14 Items</span></p>
+
+            <fieldset class="project-card">
+                <legend><strong>ClubSphere – College Club Platform</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Full-stack role-based platform for managing college clubs and events with AI reports.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Tailwind CSS, Supabase, Gemini API</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> <span style="color: green; font-weight: bold;">Featured</span></p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>SolarFlow Viz</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Interactive 3D visualization platform for solar energy workflow monitoring.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Three.js, React Three Fiber, Tailwind CSS</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> <span style="color: blue; font-weight: bold;">Advanced</span></p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>Studify-OS</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">OS-style student workspace for collaboration, tasks, and communication.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Vite, Tailwind CSS, Supabase</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>Codester-Club – Community Platform</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Community platform for college clubs with social and real-time features.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Tailwind CSS, Supabase, Vercel</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>Notely – Premium Notes App</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Cross-platform notes app focused on productivity and premium UI/UX.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> Flutter, Dart, Material Design 3</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>Hi-Tech Portfolio Website</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Modern animated portfolio showcasing projects, skills, and experience.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, Vite, Tailwind CSS, Framer Motion</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> <span style="color: magenta; font-weight: bold;">Love</span></p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>Invoicyy – GST Billing System</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">GST-compliant billing system for Indian businesses (desktop + web).</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> Python, Streamlit, SQLite, ReportLab</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>TaskFlow - Advanced Kanban Board</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Next-gen Kanban with TypeScript, React & Tailwind. Organize smart. Move fast.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> TypeScript, React.js, Tailwind CSS, Node.js, Express.js</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>AJ Verse: To-Do</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">A full-stack productivity app with JWT auth, drag & drop, and analytics.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, Node.js, Express.js, MongoDB, JWT</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card">
+                <legend><strong>AJVerse: Piano</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Responsive 88-key piano app with real-time audio synthesis and animations.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Vite, Tailwind CSS, Web Audio API</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+            
+            <fieldset class="project-card">
+                <legend><strong>AJVerse: SynapTic</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Intelligent AI-powered Tic Tac Toe with sleek responsive UI.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> React.js, TypeScript, Tailwind CSS, AI</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+
+            <fieldset class="project-card" style="margin-bottom: 5px;">
+                <legend><strong>Happy Diwali ✨️</strong></legend>
+                <p style="margin: 5px 0; font-size: 12px;">Interactive festival web app with beautiful animations and sound effects.</p>
+                <p style="margin: 5px 0; font-size: 10px;"><strong>Tech:</strong> HTML5, CSS3, JavaScript, PWA, Animations</p>
+                <p style="margin: 5px 0;"><strong>Status:</strong> Completed</p>
+                <div class="project-actions">
+                    <button onclick="playSound('click')">GitHub</button>
+                    <button onclick="playSound('click')">Live Demo</button>
+                </div>
+            </fieldset>
+            
+        </div>
+    </div>
+
+    <!-- Contact Window -->
+    <div class="window draggable animate__animated" id="win-contact" style="top: 30%; left: 30%; z-index: 10; width: 90vw; max-width: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Contact.txt</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('contact')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('contact')"></button>
+                <button aria-label="Close" onclick="closeWindow('contact')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div style="background: #e0e0e0; padding: 10px; border: 2px inset white; margin-bottom: 10px; font-size: 12px;">
+                <p style="margin: 0 0 5px 0;"><strong>📧 Email:</strong> ashwin2431333@gmail.com</p>
+                <p style="margin: 0;"><strong>📍 Base:</strong> Kanpur, Uttar Pradesh, India</p>
+            </div>
+            
+            <p>Establish a secure connection:</p>
+            <div class="field-row" style="margin-bottom: 8px;">
+                <label for="email" style="width: 60px;">Sender:</label>
+                <input id="email" type="text" placeholder="you@domain.com" style="flex-grow: 1;">
+            </div>
+            <div class="field-row" style="margin-bottom: 8px;">
+                <label for="msg" style="width: 60px;">Packet:</label>
+                <textarea id="msg" rows="3" style="flex-grow: 1; resize: none;"></textarea>
+            </div>
+            <div style="text-align: right;">
+                <button onclick="sendEmailEffect()">Transmit.exe</button>
+            </div>
+            <p id="send-status" class="retro-font" style="color: green; display: none; margin-top: 10px; font-size: 8px;">Transmitting...</p>
+        </div>
+    </div>
+
+    <!-- Notepad Window -->
+    <div class="window draggable animate__animated" id="win-notepad" style="top: 35%; left: 10%; z-index: 10; width: 90vw; max-width: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Notepad - Notes.txt</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('notepad')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('notepad')"></button>
+                <button aria-label="Close" onclick="closeWindow('notepad')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <menu role="tablist" style="margin-bottom: 5px;">
+                <button aria-selected="true" onclick="saveNotes()">File > Save</button>
+                <button onclick="clearNotes()">Edit > Clear</button>
+                <span id="save-status" style="color: green; font-size: 10px; margin-left: 10px; display: none;">Saved!</span>
+            </menu>
+            <textarea id="notepad-area" placeholder="Type your notes here. They will be saved to your browser's local storage..."></textarea>
+        </div>
+    </div>
+
+    <!-- Terminal Window -->
+    <div class="window draggable animate__animated" id="win-terminal" style="top: 20%; left: 35%; z-index: 10; width: 95vw; max-width: 450px;">
+        <div class="title-bar">
+            <div class="title-bar-text">MS-DOS Prompt</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('terminal')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('terminal')"></button>
+                <button aria-label="Close" onclick="closeWindow('terminal')"></button>
+            </div>
+        </div>
+        <div class="window-body" style="padding: 0;">
+            <div id="terminal-output">
+                Microsoft(R) Windows DOS<br>
+                (C)Copyright Microsoft Corp 1990-1998.<br><br>
+                Type 'help' for commands.<br><br>
+            </div>
+            <div class="term-input-row">
+                <span>C:\></span>
+                <input type="text" id="term-input" autocomplete="off" onkeydown="handleTerminalCommand(event)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Paint Window -->
+    <div class="window draggable animate__animated" id="win-paint" style="top: 10%; left: 45%; z-index: 10; width: 95vw; max-width: 340px;">
+        <div class="title-bar">
+            <div class="title-bar-text">untitled - Paint</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('paint')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('paint')"></button>
+                <button aria-label="Close" onclick="closeWindow('paint')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <div class="paint-toolbar">
+                <div class="color-btn active" style="background: black;" onclick="setPaintColor('black', this)"></div>
+                <div class="color-btn" style="background: red;" onclick="setPaintColor('red', this)"></div>
+                <div class="color-btn" style="background: blue;" onclick="setPaintColor('blue', this)"></div>
+                <div class="color-btn" style="background: green;" onclick="setPaintColor('green', this)"></div>
+                <div class="color-btn" style="background: white; border: 2px dashed #888;" onclick="setPaintColor('white', this)" title="Eraser"></div>
+                <button onclick="clearPaint()" style="margin-left: auto;">Clear</button>
+            </div>
+            <canvas id="paint-canvas" width="315" height="250"></canvas>
+            <p style="font-size: 9px; text-align: center; margin: 5px 0 0 0; color: #666;">Touch/Drag to draw.</p>
+        </div>
+    </div>
+
+    <!-- Tic-Tac-Toe Window -->
+    <div class="window draggable animate__animated" id="win-tictactoe" style="top: 35%; left: 40%; z-index: 10; width: 90vw; max-width: 250px;">
+        <div class="title-bar">
+            <div class="title-bar-text">TicTacToe.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('tictactoe')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('tictactoe')"></button>
+                <button aria-label="Close" onclick="closeWindow('tictactoe')"></button>
+            </div>
+        </div>
+        <div class="window-body" style="text-align: center;">
+            <p>Player: X | Computer: O</p>
+            <div class="ttt-board" id="ttt-board">
+                <!-- Cells generated via JS -->
+            </div>
+            <button onclick="resetTicTacToe()">New Game</button>
+            <p id="ttt-status" style="margin-top: 5px; font-weight: bold;"></p>
+        </div>
+    </div>
+
+    <!-- Calculator Window -->
+    <div class="window draggable animate__animated" id="win-calculator" style="top: 40%; left: 55%; z-index: 10; width: 90vw; max-width: 280px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Calculator.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('calculator')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('calculator')"></button>
+                <button aria-label="Close" onclick="closeWindow('calculator')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <input id="calc-display" readonly value="0">
+            <div class="calc-grid">
+                <button class="calc-btn" onclick="calcPress('7')">7</button>
+                <button class="calc-btn" onclick="calcPress('8')">8</button>
+                <button class="calc-btn" onclick="calcPress('9')">9</button>
+                <button class="calc-btn" onclick="calcPress('/')">/</button>
+                <button class="calc-btn" onclick="calcPress('4')">4</button>
+                <button class="calc-btn" onclick="calcPress('5')">5</button>
+                <button class="calc-btn" onclick="calcPress('6')">6</button>
+                <button class="calc-btn" onclick="calcPress('*')">*</button>
+                <button class="calc-btn" onclick="calcPress('1')">1</button>
+                <button class="calc-btn" onclick="calcPress('2')">2</button>
+                <button class="calc-btn" onclick="calcPress('3')">3</button>
+                <button class="calc-btn" onclick="calcPress('-')">-</button>
+                <button class="calc-btn" onclick="calcPress('0')">0</button>
+                <button class="calc-btn" onclick="calcPress('.')">.</button>
+                <button class="calc-btn" onclick="calcPress('=')">=</button>
+                <button class="calc-btn" onclick="calcPress('+')">+</button>
+                <button class="calc-btn" style="grid-column: span 4;" onclick="calcClear()">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Explorer Window -->
+    <div class="window draggable animate__animated" id="win-explorer" style="top: 20%; left: 30%; z-index: 10; width: 90vw; max-width: 350px;">
+        <div class="title-bar">
+            <div class="title-bar-text">File Explorer.exe</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('explorer')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('explorer')"></button>
+                <button aria-label="Close" onclick="closeWindow('explorer')"></button>
+            </div>
+        </div>
+        <div class="window-body scrollable-content" style="background: white;">
+            <ul class="tree-view">
+                <li>
+                    <details open>
+                        <summary>C:\</summary>
+                        <ul>
+                            <li>
+                                <details>
+                                    <summary>Program Files</summary>
+                                    <ul>
+                                        <li onclick="openWindow('calculator')" style="cursor:pointer; color:blue;">Calculator.exe</li>
+                                        <li onclick="openWindow('paint')" style="cursor:pointer; color:blue;">Paint.exe</li>
+                                        <li onclick="openWindow('tictactoe')" style="cursor:pointer; color:blue;">TicTacToe.exe</li>
+                                    </ul>
+                                </details>
+                            </li>
+                            <li>Windows</li>
+                            <li>
+                                <details>
+                                    <summary>Users</summary>
+                                    <ul>
+                                        <li>Ashwin</li>
+                                    </ul>
+                                </details>
+                            </li>
+                            <li>
+                                <details open>
+                                    <summary>Documents</summary>
+                                    <ul>
+                                        <li onclick="openWindow('about')" style="cursor:pointer; color:blue;">About_Me.exe</li>
+                                        <li onclick="openWindow('education')" style="cursor:pointer; color:blue;">Education.doc</li>
+                                        <li onclick="openWindow('contact')" style="cursor:pointer; color:blue;">Contact.txt</li>
+                                    </ul>
+                                </details>
+                            </li>
+                        </ul>
+                    </details>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Settings Window -->
+    <div class="window draggable animate__animated" id="win-settings" style="top: 25%; left: 50%; z-index: 10; width: 90vw; max-width: 280px;">
+        <div class="title-bar">
+            <div class="title-bar-text">Display Properties</div>
+            <div class="title-bar-controls">
+                <button aria-label="Minimize" onclick="minimizeWindow('settings')"></button>
+                <button aria-label="Maximize" onclick="maximizeWindow('settings')"></button>
+                <button aria-label="Close" onclick="closeWindow('settings')"></button>
+            </div>
+        </div>
+        <div class="window-body">
+            <fieldset>
+                <legend>Background Theme</legend>
+                <div class="field-row">
+                    <input type="radio" id="theme1" name="theme" checked onclick="changeTheme('#0000ff', '#ff00ff')">
+                    <label for="theme1">Cyberpunk (Blue/Pink)</label>
+                </div>
+                <div class="field-row">
+                    <input type="radio" id="theme2" name="theme" onclick="changeTheme('#008000', '#000000')">
+                    <label for="theme2">Hacker (Green/Black)</label>
+                </div>
+                <div class="field-row">
+                    <input type="radio" id="theme3" name="theme" onclick="changeTheme('#800000', '#ff8c00')">
+                    <label for="theme3">Lava (Red/Orange)</label>
+                </div>
+                <div class="field-row">
+                    <input type="radio" id="theme4" name="theme" onclick="changeTheme('#008080', '#c0c0c0')">
+                    <label for="theme4">Classic 98 (Teal/Silver)</label>
+                </div>
+            </fieldset>
+            <div style="text-align: right; margin-top: 10px;">
+                <button onclick="closeWindow('settings')">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TASKBAR -->
+    <div id="taskbar">
+        <button id="start-btn" onclick="toggleStartMenu()">
+            <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'><rect width='7' height='7' fill='%23f03' x='0' y='0'/><rect width='7' height='7' fill='%2309f' x='9' y='0'/><rect width='7' height='7' fill='%230c0' x='0' y='9'/><rect width='7' height='7' fill='%23fc0' x='9' y='9'/></svg>" alt="Start">
+            Start
+        </button>
+        <div id="taskbar-windows">
+            <!-- Dynamic taskbar items go here -->
+        </div>
+        <div id="tray">
+            <div id="visitor-counter">#001337</div>
+            <div id="clock">12:00 PM</div>
+        </div>
+    </div>
+
+    <script>
+        /* ---------------------------------------------------
+           0. Audio Engine
+           --------------------------------------------------- */
+        let audioCtx;
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if(!audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                if (type === 'click') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.05);
+                    gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.05);
+                } else if (type === 'startup') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.5);
+                    osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 1.5);
+                    gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.5);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 2);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 2);
+                } else if (type === 'error') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                }
+            } catch(e) {}
+        }
+
+        /* ---------------------------------------------------
+           1. Boot Sequence & Matrix Intro
+           --------------------------------------------------- */
+        function powerOn() {
+            initAudio();
+            playSound('startup');
+            document.getElementById('power-screen').style.display = 'none';
+            startMatrix();
+        }
+
+        function startMatrix() {
+            const canvas = document.getElementById('matrix-canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.style.display = 'block';
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+            const fontSize = 14;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+            for(let x = 0; x < columns; x++) drops[x] = 1;
+
+            let matrixInterval = setInterval(() => {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#0F0';
+                ctx.font = fontSize + 'px monospace';
+
+                for(let i = 0; i < drops.length; i++) {
+                    const text = chars[Math.floor(Math.random() * chars.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    if(drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                    drops[i]++;
+                }
+            }, 33);
+
+            // Stop matrix after 2.5 seconds and start DOS boot
+            setTimeout(() => {
+                clearInterval(matrixInterval);
+                canvas.style.display = 'none';
+                document.getElementById('boot-screen').style.display = 'block';
+                startDosBoot();
+            }, 2500);
+        }
+
+        const bootLines = [
+            "SYSTEM BOOTING...",
+            "> Identity: Ashwin Jauhary.exe",
+            "> Status: Unstable",
+            "> Mission: Create Innovative Digital Experiences",
+            "> Loading Tech_Stack modules...",
+            "> Mounting virtual drives...",
+            "> Initializing graphics...",
+            "WELCOME TO THE GRID."
+        ];
+        
+        let currentLine = 0;
+
+        function startDosBoot() {
+            const bootTextContainer = document.getElementById('boot-text');
+            const bootScreen = document.getElementById('boot-screen');
+            currentLine = 0;
+            bootTextContainer.innerHTML = '';
+
+            function typeLine() {
+                if (currentLine < bootLines.length) {
+                    playSound('click'); // Disk read noise simulation
+                    const p = document.createElement('div');
+                    bootTextContainer.appendChild(p);
+                    let charIndex = 0;
+                    let lineStr = bootLines[currentLine];
+                    
+                    function typeChar() {
+                        if (charIndex < lineStr.length) {
+                            p.textContent += lineStr.charAt(charIndex);
+                            charIndex++;
+                            setTimeout(typeChar, Math.random() * 30 + 10);
+                        } else {
+                            currentLine++;
+                            setTimeout(typeLine, 200);
+                        }
+                    }
+                    typeChar();
+                } else {
+                    setTimeout(() => {
+                        playSound('click');
+                        bootScreen.style.transition = "opacity 0.5s";
+                        bootScreen.style.opacity = "0";
+                        setTimeout(() => {
+                            bootScreen.style.display = "none";
+                            initWorkspace();
+                            
+                            // Auto-open About on first boot
+                            setTimeout(() => {
+                                openWindow('about');
+                            }, 500);
+                        }, 500);
+                    }, 800);
+                }
+            }
+            typeLine();
+        }
+
+        function initWorkspace() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            initTicTacToe();
+            initPaint();
+            loadNotes();
+        }
+
+        /* ---------------------------------------------------
+           2. Window & Taskbar Management (Responsive)
+           --------------------------------------------------- */
+        let zIndexCounter = 10;
+        const openWindowsMap = new Map();
+        let lastIconClickTime = 0;
+
+        // Smart Click: Single tap on mobile, Double click on Desktop
+        function handleIconClick(el, id) {
+            playSound('click');
+            
+            // Selection logic
+            document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
+            el.classList.add('selected');
+
+            const currentTime = new Date().getTime();
+            const isMobile = window.innerWidth <= 768;
+            
+            // Open window if it's mobile OR if clicked twice within 400ms on desktop
+            if (isMobile || (currentTime - lastIconClickTime < 400)) {
+                openWindow(id);
+            }
+            
+            lastIconClickTime = currentTime;
+        }
+
+        // Click outside removes icon selection
+        document.getElementById('desktop').addEventListener('click', function(e) {
+            if(e.target === this) {
+                document.querySelectorAll('.desktop-icon').forEach(icon => icon.classList.remove('selected'));
+            }
+        });
+
+        function bringToFront(element) {
+            zIndexCounter++;
+            element.style.zIndex = zIndexCounter;
+        }
+
+        function openWindow(id) {
+            playSound('click');
+            const win = document.getElementById(`win-${id}`);
+            if(!win) return;
+            
+            if (!openWindowsMap.has(id)) {
+                openWindowsMap.set(id, { minimized: false });
+                win.style.display = 'block';
+                win.classList.remove('animate__zoomOut');
+                win.classList.add('animate__zoomIn');
+            } else {
+                const state = openWindowsMap.get(id);
+                if (state.minimized) {
+                    state.minimized = false;
+                    win.style.display = 'block';
+                }
+            }
+
+            // AUTO-MAXIMIZE ON MOBILE
+            if (window.innerWidth <= 768) {
+                win.classList.add('maximized');
+            }
+
+            bringToFront(win);
+            updateTaskbar();
+        }
+
+        function closeWindow(id) {
+            playSound('click');
+            const win = document.getElementById(`win-${id}`);
+            win.classList.remove('animate__zoomIn');
+            win.classList.add('animate__zoomOut');
+            setTimeout(() => {
+                win.style.display = 'none';
+                win.classList.remove('maximized');
+                openWindowsMap.delete(id);
+                updateTaskbar();
+            }, 300);
+        }
+
+        function minimizeWindow(id) {
+            playSound('click');
+            const win = document.getElementById(`win-${id}`);
+            win.style.display = 'none';
+            if(openWindowsMap.has(id)){
+                openWindowsMap.get(id).minimized = true;
+            }
+            updateTaskbar();
+        }
+
+        function maximizeWindow(id) {
+            playSound('click');
+            const win = document.getElementById(`win-${id}`);
+            win.classList.toggle('maximized');
+            bringToFront(win);
+        }
+
+        function toggleFromTaskbar(id) {
+            playSound('click');
+            const state = openWindowsMap.get(id);
+            const win = document.getElementById(`win-${id}`);
+            
+            if (state.minimized) {
+                state.minimized = false;
+                win.style.display = 'block';
+                bringToFront(win);
+            } else {
+                if (win.style.zIndex == zIndexCounter) {
+                    minimizeWindow(id);
+                } else {
+                    bringToFront(win);
+                }
+            }
+            updateTaskbar();
+        }
+
+        function updateTaskbar() {
+            const tb = document.getElementById('taskbar-windows');
+            tb.innerHTML = '';
+            openWindowsMap.forEach((state, id) => {
+                const btn = document.createElement('button');
+                btn.className = `taskbar-item ${state.minimized ? '' : 'active'}`;
+                
+                // Friendly names formatting
+                let name = id.charAt(0).toUpperCase() + id.slice(1);
+                if(name === 'Techstack') name = 'TechStack';
+                btn.textContent = name + '.exe';
+                
+                btn.onclick = () => toggleFromTaskbar(id);
+                tb.appendChild(btn);
+            });
+            // Auto scroll to end of taskbar if overflow
+            tb.scrollLeft = tb.scrollWidth;
+        }
+
+        /* ---------------------------------------------------
+           3. Start Menu & Clock
+           --------------------------------------------------- */
+        function updateClock() {
+            const now = new Date();
+            let hours = now.getHours();
+            let minutes = now.getMinutes();
+            const ampm = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12; 
+            minutes = minutes < 10 ? '0' + minutes : minutes;
+            
+            const timeString = `${hours}:${minutes} ${ampm}`;
+            document.getElementById('clock').textContent = timeString;
+            
+            // Update Desktop Large Clock
+            const deskClock = document.getElementById('desktop-clock');
+            if (deskClock) {
+                const dateString = now.toLocaleDateString();
+                deskClock.textContent = `${dateString} | ${timeString}`;
+            }
+        }
+
+        function toggleStartMenu() {
+            playSound('click');
+            const menu = document.getElementById('start-menu');
+            const btn = document.getElementById('start-btn');
+            if (menu.style.display === 'flex') {
+                menu.style.display = 'none';
+                btn.classList.remove('active');
+            } else {
+                menu.style.display = 'flex';
+                btn.classList.add('active');
+            }
+        }
+
+        function closeStartMenu() {
+            document.getElementById('start-menu').style.display = 'none';
+            document.getElementById('start-btn').classList.remove('active');
+        }
+
+        document.addEventListener('click', function(event) {
+            const menu = document.getElementById('start-menu');
+            const btn = document.getElementById('start-btn');
+            if (!menu.contains(event.target) && !btn.contains(event.target)) {
+                closeStartMenu();
+            }
+        });
+
+        /* ---------------------------------------------------
+           4. Draggable Windows & Icons (Interact.js)
+           --------------------------------------------------- */
+        interact('.draggable').draggable({
+            allowFrom: '.title-bar',
+            inertia: true,
+            modifiers: [
+                interact.modifiers.restrictRect({
+                    restriction: 'parent',
+                    endOnly: true
+                })
+            ],
+            autoScroll: true,
+            listeners: {
+                start(event) { bringToFront(event.target); },
+                move(event) {
+                    var target = event.target;
+                    // Disable dragging if maximized (crucial for mobile)
+                    if(target.classList.contains('maximized')) return;
+                    var x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                    var y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+                    target.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+                    target.setAttribute('data-x', x);
+                    target.setAttribute('data-y', y);
+                }
+            }
+        }).on('down', function (event) {
+            bringToFront(event.currentTarget);
+        });
+
+        // Draggable icons on Desktop mode only
+        interact('.draggable-icon').draggable({
+            inertia: true,
+            modifiers: [
+                interact.modifiers.restrictRect({ restriction: '#desktop', endOnly: true })
+            ],
+            listeners: {
+                move(event) {
+                    // Disable icon drag on small mobile screens to keep the grid neat
+                    if (window.innerWidth <= 768) return; 
+                    
+                    var target = event.target;
+                    var x = (parseFloat(target.getAttribute('data-x')) || 0) + event.dx;
+                    var y = (parseFloat(target.getAttribute('data-y')) || 0) + event.dy;
+                    target.style.transform = 'translate(' + x + 'px, ' + y + 'px)';
+                    target.setAttribute('data-x', x);
+                    target.setAttribute('data-y', y);
+                }
+            }
+        });
+
+        /* ---------------------------------------------------
+           5. Special Effects & Apps
+           --------------------------------------------------- */
+        function changeTheme(color1, color2) {
+            playSound('click');
+            document.documentElement.style.setProperty('--bg-grad-1', color1);
+            document.documentElement.style.setProperty('--bg-grad-2', color2);
+        }
+
+        document.addEventListener('mousemove', function(e) {
+            if (window.innerWidth <= 768) return; // Disable trail on mobile for performance
+            if (Math.random() > 0.6) {
+                const trail = document.createElement('div');
+                trail.className = 'trail';
+                trail.textContent = '✨'; 
+                trail.style.left = (e.pageX + 5) + 'px';
+                trail.style.top = (e.pageY + 5) + 'px';
+                document.body.appendChild(trail);
+                setTimeout(() => trail.remove(), 500);
+            }
+        });
+
+        function handleTerminalCommand(e) {
+            if (e.key === 'Enter') {
+                const inputEl = document.getElementById('term-input');
+                const outputEl = document.getElementById('terminal-output');
+                const cmd = inputEl.value.trim().toLowerCase();
+                
+                let response = "";
+                if (cmd === "help") response = "Available: help, clear, date, whoami, hack, matrix, echo [text]";
+                else if (cmd === "clear") { outputEl.innerHTML = ""; inputEl.value = ""; return; }
+                else if (cmd === "date") response = new Date().toString();
+                else if (cmd === "whoami") response = "Ashwin Jauhary - Creator of this domain.";
+                else if (cmd === "hack") { playSound('error'); response = "<span style='color:red'>Hacking mainframe... Access Denied! IP logged.</span>"; }
+                else if (cmd === "matrix") { startMatrix(); response = "Initiating override protocol..."; }
+                else if (cmd.startsWith("echo ")) response = cmd.substring(5);
+                else if (cmd !== "") { playSound('error'); response = `'${cmd}' is not recognized. Type 'help'.`; }
+
+                if (cmd !== "") {
+                    playSound('click');
+                    outputEl.innerHTML += `C:\\> ${inputEl.value}<br>`;
+                    if (response) outputEl.innerHTML += `${response}<br><br>`;
+                }
+                
+                inputEl.value = "";
+                outputEl.scrollTop = outputEl.scrollHeight;
+            }
+        }
+
+        function sendEmailEffect() {
+            const status = document.getElementById('send-status');
+            status.style.display = 'block';
+            status.textContent = "TRANSMITTING PACKET...";
+            status.style.color = "blue";
+            playSound('click');
+            
+            setTimeout(() => {
+                status.textContent = "SUCCESS. MESSAGE ROUTED TO ASHWIN.";
+                status.style.color = "green";
+                document.getElementById('email').value = '';
+                document.getElementById('msg').value = '';
+                playSound('startup');
+            }, 1500);
+        }
+
+        function loadNotes() {
+            const saved = localStorage.getItem('ashwin_notes');
+            if (saved) document.getElementById('notepad-area').value = saved;
+        }
+        function saveNotes() {
+            playSound('click');
+            localStorage.setItem('ashwin_notes', document.getElementById('notepad-area').value);
+            const status = document.getElementById('save-status');
+            status.style.display = 'inline';
+            setTimeout(() => status.style.display = 'none', 2000);
+        }
+        function clearNotes() {
+            playSound('click');
+            document.getElementById('notepad-area').value = '';
+            localStorage.removeItem('ashwin_notes');
+        }
+
+        /* Paint App with Touch Support */
+        let paintCanvas, paintCtx, painting = false, paintColor = 'black';
+        
+        function initPaint() {
+            paintCanvas = document.getElementById('paint-canvas');
+            paintCtx = paintCanvas.getContext('2d');
+            paintCtx.lineCap = 'round';
+            paintCtx.lineWidth = 3;
+            
+            // Mouse Events
+            paintCanvas.addEventListener('mousedown', startPosition);
+            paintCanvas.addEventListener('mouseup', endPosition);
+            paintCanvas.addEventListener('mousemove', draw);
+            paintCanvas.addEventListener('mouseleave', endPosition);
+
+            // Touch Events (Mobile)
+            paintCanvas.addEventListener('touchstart', startPosition, { passive: false });
+            paintCanvas.addEventListener('touchend', endPosition, { passive: false });
+            paintCanvas.addEventListener('touchmove', draw, { passive: false });
+        }
+
+        function startPosition(e) {
+            painting = true;
+            draw(e);
+        }
+
+        function endPosition() {
+            painting = false;
+            paintCtx.beginPath();
+        }
+
+        function draw(e) {
+            if (!painting) return;
+            e.preventDefault(); // crucial to stop scrolling while drawing on mobile
+            
+            const rect = paintCanvas.getBoundingClientRect();
+            let clientX = e.clientX;
+            let clientY = e.clientY;
+            
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+
+            // Calculate scale in case CSS resized the canvas
+            const scaleX = paintCanvas.width / rect.width;
+            const scaleY = paintCanvas.height / rect.height;
+
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+
+            paintCtx.strokeStyle = paintColor;
+            paintCtx.lineTo(x, y);
+            paintCtx.stroke();
+            paintCtx.beginPath();
+            paintCtx.moveTo(x, y);
+        }
+
+        function setPaintColor(color, el) {
+            playSound('click');
+            paintColor = color;
+            document.querySelectorAll('.color-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        function clearPaint() {
+            playSound('click');
+            paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+        }
+
+        /* Tic Tac Toe */
+        let tttBoard = ["", "", "", "", "", "", "", "", ""];
+        let tttActive = true;
+
+        function initTicTacToe() {
+            const boardEl = document.getElementById('ttt-board');
+            boardEl.innerHTML = '';
+            for(let i=0; i<9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ttt-cell';
+                cell.onclick = () => playTtt(i, cell);
+                boardEl.appendChild(cell);
+            }
+        }
+
+        function playTtt(index, cell) {
+            if (!tttActive || tttBoard[index] !== "") return;
+            playSound('click');
+            
+            tttBoard[index] = "X";
+            cell.textContent = "X";
+            cell.style.color = "blue";
+            
+            if (checkTttWin("X")) {
+                endTtt("You Win!");
+                playSound('startup');
+                return;
+            } else if (tttBoard.indexOf("") === -1) {
+                endTtt("It's a Draw!");
+                return;
+            }
+
+            let emptyCells = [];
+            for(let i=0; i<9; i++) if(tttBoard[i] === "") emptyCells.push(i);
+            
+            let botChoice = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            tttBoard[botChoice] = "O";
+            const botCell = document.getElementById('ttt-board').children[botChoice];
+            botCell.textContent = "O";
+            botCell.style.color = "red";
+
+            if (checkTttWin("O")) {
+                endTtt("Computer Wins!");
+                playSound('error');
+            }
+        }
+
+        function checkTttWin(player) {
+            const wins = [[0,1,2], [3,4,5], [6,7,8], [0,3,6], [1,4,7], [2,5,8], [0,4,8], [2,4,6]];
+            return wins.some(w => tttBoard[w[0]] === player && tttBoard[w[1]] === player && tttBoard[w[2]] === player);
+        }
+
+        function endTtt(msg) {
+            tttActive = false;
+            document.getElementById('ttt-status').textContent = msg;
+        }
+
+        function resetTicTacToe() {
+            playSound('click');
+            tttBoard = ["", "", "", "", "", "", "", "", ""];
+            tttActive = true;
+            document.getElementById('ttt-status').textContent = "";
+            initTicTacToe();
+        }
+
+        /* Calculator */
+        let calcExpression = '';
+
+        function calcPress(key) {
+            playSound('click');
+            if (key === '=') {
+                try {
+                    const result = eval(calcExpression);
+                    document.getElementById('calc-display').value = result;
+                    calcExpression = result.toString();
+                } catch {
+                    document.getElementById('calc-display').value = 'Error';
+                    calcExpression = '';
+                }
+            } else {
+                calcExpression += key;
+                document.getElementById('calc-display').value = calcExpression;
+            }
+        }
+
+        function calcClear() {
+            playSound('click');
+            calcExpression = '';
+            document.getElementById('calc-display').value = '0';
+        }
+
+    </script>
+
+    <script>
+        // Register Service Worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(error => console.log('SW registration failed'));
+            });
+        }
+    </script>
+</body>
+</html>

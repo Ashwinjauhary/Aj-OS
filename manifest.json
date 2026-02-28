@@ -1,0 +1,21 @@
+{
+  "name": "Ashwin OS 98",
+  "short_name": "AshwinOS",
+  "description": "A retro Windows 98 style OS interface",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000080",
+  "theme_color": "#000080",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%23000080'/><rect x='2' y='2' width='12' height='10' fill='%23c0c0c0' stroke='%23000' stroke-width='1'/><line x1='2' y1='6' x2='14' y2='6' stroke='%23000'/><circle cx='4' cy='4' r='1' fill='%23000'/><circle cx='6' cy='4' r='1' fill='%23000'/></svg>",
+      "sizes": "16x16",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' fill='%23000080'/><rect x='24' y='24' width='144' height='120' fill='%23c0c0c0' stroke='%23000' stroke-width='12'/><line x1='24' y1='72' x2='168' y2='72' stroke='%23000' stroke-width='12'/><circle cx='48' cy='48' r='12' fill='%23000'/><circle cx='72' cy='48' r='12' fill='%23000'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
